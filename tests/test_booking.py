@@ -24,6 +24,7 @@ def test_get_booking_not_found():
 
     assert r.status_code == 404
 
+
 def test_create_booking():
     booking_data = {
         "firstname": "Test",
@@ -44,10 +45,14 @@ def test_create_booking():
     
     assert data["booking"]["firstname"] == "Test"
     assert data["booking"]["lastname"] == "User"
+    assert data["booking"]["totalprice"] == 100
+    assert data["booking"]["depositpaid"] == True
     assert data["booking"]["bookingdates"] == {
             "checkin": "2026-12-20",
             "checkout": "2026-12-25"
         }
+    assert "bookingid" in data
+
 
 @pytest.mark.xfail(reason="Bug: 退房早於入住仍可建立，系統應回 400")
 def test_create_wrong_date():
@@ -66,6 +71,7 @@ def test_create_wrong_date():
 
     assert r.status_code == 400
 
+
 def test_auth_success():
     accounts_info = {
         "username": "admin",
@@ -78,6 +84,7 @@ def test_auth_success():
 
     assert "token" in r.json()
 
+
 @pytest.mark.xfail(reason="Bug: 登入資訊有誤卻回200,僅能從response文字判斷錯誤")
 def test_auth_fail():
     accounts_info = {
@@ -88,3 +95,4 @@ def test_auth_fail():
     r = requests.post(f"{BASE_URL}/auth", headers={"Accept": "application/json"}, json=accounts_info)
 
     assert r.status_code in (401,403)
+    assert "token" not in r.json()
