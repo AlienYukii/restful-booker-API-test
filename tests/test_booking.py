@@ -5,17 +5,34 @@ BASE_URL = "https://restful-booker.herokuapp.com"
 
 
 def test_get_booking():
-    # Act：送請求
-    r = requests.get(f"{BASE_URL}/booking/1", headers={"Accept": "application/json"})
+    # Arrange：自己新增，避免依賴公開資料被別人刪除導致 flaky
+    booking_data = {
+        "firstname": "Test",
+        "lastname": "User",
+        "totalprice": 100,
+        "depositpaid": True,
+        "bookingdates": {
+            "checkin": "2026-12-20",
+            "checkout": "2026-12-25"
+        }
+    }
+    create_r = requests.post(f"{BASE_URL}/booking", headers={"Accept": "application/json"}, json=booking_data)
+    booking_id = create_r.json()["bookingid"]
 
-    # Assert：狀態碼
+    # Act：查那筆
+    r = requests.get(f"{BASE_URL}/booking/{booking_id}", headers={"Accept": "application/json"})
+
+    # Assert
     assert r.status_code == 200
-
-    # Assert：欄位都在（不比對值，因為資料會被別人改）
     data = r.json()
-    assert "firstname" in data
-    assert "lastname" in data
-    assert "checkin" in data["bookingdates"]
+    assert data["firstname"] == "Test"
+    assert data["lastname"] == "User"
+    assert data["totalprice"] == 100
+    assert data["depositpaid"] == True
+    assert data["bookingdates"] == {
+            "checkin": "2026-12-20",
+            "checkout": "2026-12-25"
+        }
 
 
 def test_get_booking_not_found():
@@ -144,3 +161,33 @@ def test_update_booking():
             "checkin": "2027-01-01",
             "checkout": "2027-01-05"
         }
+
+def test_del_booking():
+    booking_data = {
+        "firstname": "Test",
+        "lastname": "User",
+        "totalprice": 100,
+        "depositpaid": True,
+        "bookingdates": {
+            "checkin": "2026-12-20",
+            "checkout": "2026-12-25"
+        }
+    }
+
+    booking_r = requests.post(f"{BASE_URL}/booking", headers={"Accept": "application/json"}, json=booking_data)
+
+    assert booking_r.status_code == 200
+    
+    data = booking_r.json()
+    
+    assert "bookingid" in data
+
+    id = data["bookingid"]
+
+    del_r = requests.delete(f"{BASE_URL}/booking/{id}", auth=("admin", "password123"))
+
+    assert del_r.status_code == 201
+
+    re_get_r = requests.get(f"{BASE_URL}/booking/{id}", headers={"Accept": "application/json"})
+
+    assert re_get_r.status_code == 404
