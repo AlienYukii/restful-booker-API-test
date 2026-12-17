@@ -96,3 +96,51 @@ def test_auth_fail():
 
     assert r.status_code in (401,403)
     assert "token" not in r.json()
+
+def test_update_booking():
+    booking_data = {
+        "firstname": "Test",
+        "lastname": "User",
+        "totalprice": 100,
+        "depositpaid": True,
+        "bookingdates": {
+            "checkin": "2026-12-20",
+            "checkout": "2026-12-25"
+        }
+    }
+
+    booking_r = requests.post(f"{BASE_URL}/booking", headers={"Accept": "application/json"}, json=booking_data)
+
+    assert booking_r.status_code == 200
+    
+    data = booking_r.json()
+    
+    assert "bookingid" in data
+
+    id = data["bookingid"]
+
+    updated_data = {
+        "firstname": "New",
+        "lastname": "Man",
+        "totalprice": 500,
+        "depositpaid": False,
+        "bookingdates": {
+            "checkin": "2027-01-01",
+            "checkout": "2027-01-05"
+        }
+    }
+
+    update_r = requests.put(f"{BASE_URL}/booking/{id}", json=updated_data, auth=("admin", "password123"))
+
+    assert update_r.status_code == 200
+
+    update_data = update_r.json()
+
+    assert update_data["firstname"] == "New"
+    assert update_data["lastname"] == "Man"
+    assert update_data["totalprice"] == 500
+    assert update_data["depositpaid"] == False
+    assert update_data["bookingdates"] == {
+            "checkin": "2027-01-01",
+            "checkout": "2027-01-05"
+        }
