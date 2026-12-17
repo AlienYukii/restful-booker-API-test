@@ -65,3 +65,26 @@ def test_create_wrong_date():
     r = requests.post(f"{BASE_URL}/booking", headers={"Accept": "application/json"}, json=booking_data)
 
     assert r.status_code == 400
+
+def test_auth_success():
+    accounts_info = {
+        "username": "admin",
+        "password": "password123"
+    }
+
+    r = requests.post(f"{BASE_URL}/auth", headers={"Accept": "application/json"}, json=accounts_info)
+
+    assert r.status_code == 200
+
+    assert "token" in r.json()
+
+@pytest.mark.xfail(reason="Bug: 登入資訊有誤卻回200,僅能從response文字判斷錯誤")
+def test_auth_fail():
+    accounts_info = {
+        "username": "admin",
+        "password": "wrongpasssss"
+    }
+
+    r = requests.post(f"{BASE_URL}/auth", headers={"Accept": "application/json"}, json=accounts_info)
+
+    assert r.status_code in (401,403)
