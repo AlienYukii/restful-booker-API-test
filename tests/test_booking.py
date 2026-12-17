@@ -1,3 +1,4 @@
+import pytest
 import requests
 
 BASE_URL = "https://restful-booker.herokuapp.com"
@@ -47,3 +48,20 @@ def test_create_booking():
             "checkin": "2026-12-20",
             "checkout": "2026-12-25"
         }
+
+@pytest.mark.xfail(reason="Bug: 退房早於入住仍可建立，系統應回 400")
+def test_create_wrong_date():
+    booking_data = {
+        "firstname": "Test",
+        "lastname": "User",
+        "totalprice": 100,
+        "depositpaid": True,
+        "bookingdates": {
+            "checkin": "2026-12-31",
+            "checkout": "2026-12-30"
+        }
+    }
+
+    r = requests.post(f"{BASE_URL}/booking", headers={"Accept": "application/json"}, json=booking_data)
+
+    assert r.status_code == 400
